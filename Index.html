@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NF Navigator — Find your NF care team</title>
+<meta name="description" content="A physician finder for teens with neurofibromatosis. Search NF specialists by zip code, compare distance and travel time, and check insurance network status. Demo data.">
+<meta name="theme-color" content="#5b5bd6">
+<!-- Social sharing -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="NF Navigator — Find your NF care team">
+<meta property="og:description" content="Moving somewhere new with NF? Search specialists near your new zip code and see who takes your insurance. (Demo data)">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="NF Navigator — Find your NF care team">
+<meta name="twitter:description" content="A teen-friendly physician finder for neurofibromatosis. Demo data.">
+<!-- Inline compass favicon (no extra files needed) -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%235b5bd6'/%3E%3Ccircle cx='12' cy='12' r='7.5' stroke='white' stroke-width='1.8' fill='none'/%3E%3Cpath d='M15 9l-1.8 4.2L9 15l1.8-4.2L15 9z' fill='white'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Karla:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#2b2d5b;          /* deep indigo text */
+    --ink-soft:#5c5e8a;     /* muted indigo */
+    --paper:#f5f4fb;        /* lavender-tinted background */
+    --card:#ffffff;
+    --violet:#5b5bd6;       /* primary */
+    --violet-deep:#4444b8;
+    --violet-tint:#e9e8fb;
+    --coral:#ff7a59;        /* warm accent / out-of-network */
+    --coral-tint:#ffece5;
+    --green:#1f9d6d;        /* in-network */
+    --green-tint:#e2f6ec;
+    --sun:#ffb547;          /* stars */
+    --line:#e3e2f0;
+    --radius:18px;
+    --shadow:0 6px 24px rgba(43,45,91,.08);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{animation:none!important;transition:none!important}
+  }
+  body{
+    font-family:'Karla',system-ui,sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  button, select, input{font-family:inherit;font-size:1rem;color:inherit}
+  :focus-visible{outline:3px solid var(--violet);outline-offset:2px;border-radius:8px}
+
+  /* ---------- Header ---------- */
+  header{
+    display:flex;align-items:center;gap:.6rem;
+    padding:1rem 1.25rem;max-width:1060px;margin:0 auto;
+  }
+  .logo-mark{
+    width:40px;height:40px;flex:0 0 auto;border-radius:12px;
+    background:var(--violet);display:grid;place-items:center;
+    box-shadow:0 4px 10px rgba(91,91,214,.35);
+  }
+  .logo-mark svg{width:24px;height:24px}
+  .logo-name{font-family:'Fredoka',sans-serif;font-weight:600;font-size:1.3rem;letter-spacing:.2px}
+  .logo-name span{color:var(--violet)}
+  .demo-pill{
+    margin-left:auto;font-size:.75rem;font-weight:700;letter-spacing:.4px;
+    background:var(--coral-tint);color:#c14e2e;border:1px solid #ffd2c2;
+    padding:.28rem .7rem;border-radius:999px;white-space:nowrap;
+  }
+
+  /* ---------- Hero with journey line signature ---------- */
+  .hero{max-width:1060px;margin:0 auto;padding:1.25rem 1.25rem 0;position:relative}
+  .hero-card{
+    background:linear-gradient(135deg,#5b5bd6 0%,#6d5ae0 55%,#8a63e8 100%);
+    color:#fff;border-radius:26px;padding:2.2rem 1.5rem 2.6rem;
+    position:relative;overflow:hidden;box-shadow:0 14px 34px rgba(91,91,214,.30);
+  }
+  .journey{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.9}
+  .journey path{
+    fill:none;stroke:rgba(255,255,255,.55);stroke-width:3;
+    stroke-dasharray:2 12;stroke-linecap:round;
+    animation:travel 24s linear infinite;
+  }
+  @keyframes travel{to{stroke-dashoffset:-280}}
+  .journey .home,.journey .pin{fill:rgba(255,255,255,.9)}
+  .hero-inner{position:relative;max-width:620px;margin:0 auto;text-align:center}
+  .hero h1{
+    font-family:'Fredoka',sans-serif;font-weight:600;
+    font-size:clamp(1.7rem,4.5vw,2.5rem);line-height:1.15;margin-bottom:.5rem;
+  }
+  .hero p.tag{font-size:clamp(1rem,2.5vw,1.15rem);opacity:.92;margin-bottom:1.6rem}
+
+  .search-panel{
+    background:#fff;border-radius:20px;padding:1rem;
+    box-shadow:0 10px 30px rgba(30,30,80,.25);
+    display:grid;gap:.75rem;text-align:left;color:var(--ink);
+  }
+  .search-row{display:grid;gap:.75rem;grid-template-columns:1fr}
+  @media(min-width:640px){
+    .search-row{grid-template-columns:1.4fr .9fr 1.1fr auto}
+  }
+  .field label{
+    display:block;font-size:.72rem;font-weight:700;letter-spacing:.6px;
+    text-transform:uppercase;color:var(--ink-soft);margin-bottom:.3rem;
+  }
+  .field input,.field select{
+    width:100%;padding:.7rem .8rem;border:2px solid var(--line);
+    border-radius:12px;background:#fbfbfe;font-weight:600;
+  }
+  .field input:focus,.field select:focus{border-color:var(--violet);outline:none;background:#fff}
+  .search-btn{
+    align-self:end;background:var(--coral);color:#fff;border:none;cursor:pointer;
+    font-family:'Fredoka',sans-serif;font-weight:600;font-size:1.05rem;
+    padding:.75rem 1.4rem;border-radius:12px;width:100%;
+    box-shadow:0 6px 16px rgba(255,122,89,.4);
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .search-btn:hover{transform:translateY(-2px);box-shadow:0 9px 20px rgba(255,122,89,.45)}
+  .search-btn:active{transform:translateY(0)}
+  .try-zips{font-size:.82rem;color:var(--ink-soft)}
+  .try-zips button{
+    background:var(--violet-tint);border:none;color:var(--violet-deep);font-weight:700;
+    padding:.15rem .55rem;border-radius:999px;cursor:pointer;margin:0 .15rem;font-size:.8rem;
+  }
+  .try-zips button:hover{background:#dcdaf8}
+
+  /* ---------- Filters ---------- */
+  .filters{
+    max-width:1060px;margin:1.4rem auto .4rem;padding:0 1.25rem;
+    display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;
+  }
+  .filters .flabel{font-size:.78rem;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--ink-soft);margin-right:.2rem}
+  .chip{
+    border:2px solid var(--line);background:#fff;border-radius:999px;
+    padding:.38rem .85rem;font-weight:700;font-size:.86rem;cursor:pointer;color:var(--ink-soft);
+    transition:all .12s ease;
+  }
+  .chip[aria-pressed="true"]{background:var(--violet);border-color:var(--violet);color:#fff}
+  .chip.net[aria-pressed="true"]{background:var(--green);border-color:var(--green)}
+  .chip:hover{border-color:var(--violet)}
+
+  /* ---------- Results ---------- */
+  .results-head{
+    max-width:1060px;margin:.6rem auto 0;padding:0 1.25rem;
+    display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap;
+  }
+  .results-head h2{font-family:'Fredoka',sans-serif;font-weight:600;font-size:1.25rem}
+  .results-head .count{color:var(--ink-soft);font-size:.9rem;font-weight:600}
+  .results{
+    max-width:1060px;margin:0.8rem auto 3rem;padding:0 1.25rem;
+    display:grid;gap:1rem;grid-template-columns:1fr;
+  }
+  @media(min-width:760px){.results{grid-template-columns:1fr 1fr}}
+
+  .doc-card{
+    background:var(--card);border-radius:var(--radius);padding:1.1rem 1.15rem;
+    box-shadow:var(--shadow);border:1px solid #efeef8;
+    display:flex;flex-direction:column;gap:.7rem;
+    animation:pop .35s ease both;
+  }
+  @keyframes pop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .doc-top{display:flex;gap:.8rem;align-items:flex-start}
+  .avatar{
+    width:52px;height:52px;border-radius:16px;flex:0 0 auto;
+    display:grid;place-items:center;font-family:'Fredoka',sans-serif;
+    font-weight:600;font-size:1.05rem;color:#fff;
+  }
+  .doc-name{font-family:'Fredoka',sans-serif;font-weight:600;font-size:1.08rem;line-height:1.25}
+  .doc-clinic{font-size:.86rem;color:var(--ink-soft);font-weight:600}
+  .spec-tag{
+    display:inline-block;font-size:.72rem;font-weight:800;letter-spacing:.4px;
+    padding:.14rem .55rem;border-radius:999px;margin-top:.25rem;
+  }
+  .badge{
+    margin-left:auto;flex:0 0 auto;font-size:.72rem;font-weight:800;letter-spacing:.4px;
+    padding:.3rem .65rem;border-radius:999px;white-space:nowrap;
+  }
+  .badge.in{background:var(--green-tint);color:var(--green);border:1.5px solid #b8e6cf}
+  .badge.out{background:var(--coral-tint);color:#c14e2e;border:1.5px solid #ffd2c2}
+  .badge.unknown{background:#eef;color:var(--ink-soft);border:1.5px solid var(--line)}
+
+  .stars{display:flex;align-items:center;gap:.35rem;font-size:.9rem}
+  .stars .s{color:var(--sun);letter-spacing:1px;font-size:.95rem}
+  .stars .num{font-weight:800}
+  .stars .rev{color:var(--ink-soft);font-size:.8rem}
+
+  .travel{
+    display:grid;grid-template-columns:repeat(4,auto);gap:.4rem .9rem;align-items:center;
+    background:#f8f8fd;border:1px solid var(--line);border-radius:14px;
+    padding:.55rem .8rem;font-size:.86rem;font-weight:700;
+  }
+  .travel .dist{color:var(--violet-deep);font-weight:800}
+  .travel .mode{display:flex;align-items:center;gap:.3rem;color:var(--ink-soft);font-weight:600}
+  .travel .mode span.na{opacity:.45}
+  @media(max-width:420px){.travel{grid-template-columns:repeat(2,auto)}}
+
+  /* ---------- Empty / intro states ---------- */
+  .state{
+    max-width:640px;margin:2.5rem auto;padding:0 1.25rem;text-align:center;color:var(--ink-soft);
+  }
+  .state .big{font-size:2.2rem}
+  .state h3{font-family:'Fredoka',sans-serif;color:var(--ink);font-weight:600;margin:.4rem 0 .3rem}
+
+  footer{
+    max-width:1060px;margin:0 auto;padding:1.2rem 1.25rem 2.2rem;
+    color:var(--ink-soft);font-size:.8rem;text-align:center;border-top:1px solid var(--line);
+  }
+  footer strong{color:var(--ink)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-mark" aria-hidden="true">
+    <!-- compass -->
+    <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#fff" stroke-width="2"/><path d="M15.5 8.5l-2.2 5-5 2.2 2.2-5 5-2.2z" fill="#fff"/></svg>
+  </div>
+  <div class="logo-name">NF <span>Navigator</span></div>
+  <div class="demo-pill" title="This app uses realistic sample data, not real physician listings.">DEMO DATA</div>
+</header>
+
+<section class="hero">
+  <div class="hero-card">
+    <!-- signature: dotted journey line from old home to new pin -->
+    <svg class="journey" viewBox="0 0 800 300" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M40 250 C 180 120, 320 300, 460 150 S 700 60, 770 90"/>
+      <g class="home" transform="translate(26,238)"><path d="M0 8 L9 0 L18 8 V18 H0 Z"/></g>
+      <g class="pin" transform="translate(758,66)"><path d="M9 0 C4 0 0 4 0 9 c0 6 9 15 9 15 s9-9 9-15 C18 4 14 0 9 0 z"/><circle cx="9" cy="9" r="3.4" fill="#6d5ae0"/></g>
+    </svg>
+    <div class="hero-inner">
+      <h1>Find your NF care team,<br>wherever life takes you.</h1>
+      <p class="tag">Moving somewhere new with neurofibromatosis? Search specialists near your new zip code and see who takes your insurance.</p>
+
+      <div class="search-panel" role="search" aria-label="Physician search">
+        <div class="search-row">
+          <div class="field">
+            <label for="zip">New zip code</label>
+            <input id="zip" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" placeholder="e.g. 10032" autocomplete="postal-code">
+          </div>
+          <div class="field">
+            <label for="radius">Search radius</label>
+            <select id="radius">
+              <option value="10">10 miles</option>
+              <option value="25" selected>25 miles</option>
+              <option value="50">50 miles</option>
+              <option value="100">100 miles</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="plan">Your insurance plan</label>
+            <select id="plan">
+              <option value="">Not sure yet</option>
+              <option>Aetna</option>
+              <option>Blue Cross Blue Shield</option>
+              <option>Cigna</option>
+              <option>UnitedHealthcare</option>
+              <option>Medicaid</option>
+              <option>Kaiser Permanente</option>
+            </select>
+          </div>
+          <button class="search-btn" id="go">Search</button>
+        </div>
+        <div class="try-zips">Try a demo city:
+          <button data-zip="10032">10032 · NYC</button>
+          <button data-zip="02115">02115 · Boston</button>
+          <button data-zip="60611">60611 · Chicago</button>
+          <button data-zip="90048">90048 · LA</button>
+          <button data-zip="77030">77030 · Houston</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="filters" id="filters" hidden>
+  <span class="flabel">Filter:</span>
+  <button class="chip net" id="netChip" aria-pressed="false">✓ In-network only</button>
+  <span id="specChips"></span>
+</div>
+
+<div class="results-head" id="resultsHead" hidden>
+  <h2 id="resultsTitle"></h2>
+  <span class="count" id="resultsCount"></span>
+</div>
+
+<section class="results" id="results" aria-live="polite"></section>
+
+<div class="state" id="introState">
+  <div class="big">🧭</div>
+  <h3>Your next care team is out there</h3>
+  <p>Type your new zip code above (or tap a demo city) to see NF-experienced neurologists, geneticists, and specialty clinics near you.</p>
+</div>
+
+<footer>
+  <strong>Heads up:</strong> NF Navigator is a demo. Physicians, clinics, ratings, and network status shown here are realistic <em>sample data</em>, not real listings. Always confirm coverage with your insurance plan and clinic before booking.
+</footer>
+
+<script>
+/* ---------------- Demo data ---------------- */
+const ZIPS = {
+  // zip: [lat, lng, "City, ST"]
+  "10001":[40.7506,-73.9972,"New York, NY"], "10016":[40.7440,-73.9781,"New York, NY"],
+  "10032":[40.8417,-73.9394,"New York, NY"], "11030":[40.7930,-73.6890,"Manhasset, NY"],
+  "07103":[40.7357,-74.1724,"Newark, NJ"],  "06510":[41.3049,-72.9260,"New Haven, CT"],
+  "02115":[42.3400,-71.0995,"Boston, MA"],  "02114":[42.3630,-71.0680,"Boston, MA"],
+  "19104":[39.9597,-75.1997,"Philadelphia, PA"], "21287":[39.2970,-76.5929,"Baltimore, MD"],
+  "20010":[38.9327,-77.0322,"Washington, DC"], "27710":[36.0014,-78.9382,"Durham, NC"],
+  "30322":[33.7940,-84.3230,"Atlanta, GA"], "60611":[41.8934,-87.6215,"Chicago, IL"],
+  "60637":[41.7943,-87.6053,"Chicago, IL"], "48109":[42.2780,-83.7382,"Ann Arbor, MI"],
+  "55905":[44.0225,-92.4666,"Rochester, MN"], "63110":[38.6270,-90.2594,"St. Louis, MO"],
+  "77030":[29.7050,-95.4016,"Houston, TX"], "75235":[32.8210,-96.8380,"Dallas, TX"],
+  "90048":[34.0736,-118.3756,"Los Angeles, CA"], "90095":[34.0664,-118.4453,"Los Angeles, CA"],
+  "94143":[37.7631,-122.4586,"San Francisco, CA"], "94304":[37.4419,-122.1430,"Palo Alto, CA"],
+  "98105":[47.6606,-122.2919,"Seattle, WA"]
+};
+// 3-digit prefix fallback so nearby zips resolve to a metro
+const PREFIX = {"100":"10001","101":"10001","102":"10001","103":"10032","104":"10032","110":"11030","111":"11030","112":"10001","113":"11030","071":"07103","070":"07103","072":"07103","065":"06510","064":"06510","021":"02115","022":"02114","024":"02115","191":"19104","190":"19104","212":"21287","210":"21287","200":"20010","202":"20010","203":"20010","277":"27710","275":"27710","303":"30322","306":"30322","606":"60611","605":"60637","607":"60637","481":"48109","482":"48109","559":"55905","631":"63110","630":"63110","770":"77030","772":"77030","752":"75235","753":"75235","900":"90048","901":"90048","902":"90095","941":"94143","943":"94304","940":"94304","981":"98105","980":"98105"};
+
+const SPECS = {
+  "NF Clinic":      {bg:"#5b5bd6", tint:"#e9e8fb", txt:"#4444b8"},
+  "Neurologist":    {bg:"#2f9e9e", tint:"#e0f4f4", txt:"#1d7676"},
+  "Geneticist":     {bg:"#d95fa6", tint:"#fbe7f2", txt:"#a53f7c"},
+  "Neuro-Oncologist":{bg:"#e08a2e", tint:"#fdeedd", txt:"#a8641c"},
+  "Dermatologist":   {bg:"#7a67e8", tint:"#edeafc", txt:"#5a48c4"}
+};
+
+const PLANS = ["Aetna","Blue Cross Blue Shield","Cigna","UnitedHealthcare","Medicaid","Kaiser Permanente"];
+function D(name, spec, clinic, zip, rating, reviews, plans){
+  const [lat,lng,city] = ZIPS[zip];
+  return {name, spec, clinic, zip, city, lat, lng, rating, reviews, plans};
+}
+const DOCTORS = [
+  // NYC metro
+  D("Dr. Maya Okafor","NF Clinic","Riverside Children's NF Center","10032",4.9,212,["Aetna","Blue Cross Blue Shield","Cigna","Medicaid"]),
+  D("Dr. Samuel Reyes","Neurologist","Uptown Pediatric Neurology","10032",4.7,148,["Aetna","UnitedHealthcare","Medicaid"]),
+  D("Dr. Hannah Blum","Geneticist","Midtown Genetics Group","10016",4.8,96,["Blue Cross Blue Shield","Cigna","UnitedHealthcare"]),
+  D("Dr. Priya Natarajan","Neuro-Oncologist","Empire Cancer & Tumor Institute","10016",4.9,175,["Aetna","Blue Cross Blue Shield","UnitedHealthcare"]),
+  D("Dr. Leo Marchetti","Dermatologist","Chelsea Skin & Laser","10001",4.5,88,["Cigna","UnitedHealthcare"]),
+  D("Dr. Grace Won","Neurologist","North Shore Teen Neurology","11030",4.6,120,["Aetna","Blue Cross Blue Shield","Medicaid"]),
+  D("Dr. Omar Haddad","NF Clinic","Garden State NF Program","07103",4.7,134,["Medicaid","UnitedHealthcare","Aetna"]),
+  D("Dr. Ingrid Sorensen","Geneticist","Elm City Genetics","06510",4.6,74,["Blue Cross Blue Shield","Cigna","Medicaid"]),
+  // Boston
+  D("Dr. Alice Chen","NF Clinic","Beacon Hill NF & Schwannoma Center","02115",4.9,241,["Aetna","Blue Cross Blue Shield","Cigna","UnitedHealthcare","Medicaid"]),
+  D("Dr. Marcus Doyle","Neurologist","Fenway Child Neurology","02115",4.6,110,["Blue Cross Blue Shield","Medicaid"]),
+  D("Dr. Fatima El-Sayed","Neuro-Oncologist","Charles River Oncology","02114",4.8,163,["Aetna","Cigna","UnitedHealthcare"]),
+  // Philly / Baltimore / DC / Durham
+  D("Dr. Nina Petrov","NF Clinic","Liberty Children's NF Program","19104",4.8,190,["Aetna","Blue Cross Blue Shield","Medicaid"]),
+  D("Dr. Caleb Wright","Geneticist","Schuylkill Genetics Associates","19104",4.5,67,["Cigna","UnitedHealthcare"]),
+  D("Dr. Rosa Delgado","NF Clinic","Harbor Point NF Center","21287",4.9,203,["Aetna","Blue Cross Blue Shield","Cigna","Medicaid"]),
+  D("Dr. Ethan Cole","Neurologist","Capitol Kids Neurology","20010",4.4,82,["UnitedHealthcare","Medicaid"]),
+  D("Dr. Imani Brooks","Geneticist","Bull City Genetic Medicine","27710",4.7,91,["Blue Cross Blue Shield","Aetna","Medicaid"]),
+  // Atlanta
+  D("Dr. Jonah Kim","NF Clinic","Peachtree NF & Genetics Clinic","30322",4.8,157,["Aetna","Cigna","UnitedHealthcare","Medicaid"]),
+  D("Dr. Sofia Andrade","Neurologist","Druid Hills Neurology","30322",4.5,79,["Blue Cross Blue Shield","Cigna"]),
+  // Chicago / Ann Arbor / Rochester / St. Louis
+  D("Dr. Rebecca Stone","NF Clinic","Lakeshore NF Program","60611",4.8,188,["Blue Cross Blue Shield","Aetna","Medicaid"]),
+  D("Dr. Victor Alvarez","Neuro-Oncologist","South Side Tumor Institute","60637",4.7,142,["UnitedHealthcare","Cigna","Medicaid"]),
+  D("Dr. Amara Osei","Geneticist","Great Lakes Genetics","48109",4.6,85,["Blue Cross Blue Shield","Aetna"]),
+  D("Dr. Henrik Lund","NF Clinic","Prairie Comprehensive NF Center","55905",4.9,266,["Blue Cross Blue Shield","Cigna","UnitedHealthcare","Aetna"]),
+  D("Dr. Tasha Vaughn","Neurologist","Gateway Pediatric Neurology","63110",4.5,93,["Medicaid","Aetna"]),
+  // Texas
+  D("Dr. Miguel Santos","NF Clinic","Bayou City NF Center","77030",4.8,201,["Aetna","Blue Cross Blue Shield","UnitedHealthcare","Medicaid"]),
+  D("Dr. Lily Tran","Neurologist","Med Center Teen Neurology","77030",4.6,117,["Cigna","Medicaid"]),
+  D("Dr. Aaron Fields","Geneticist","Trinity Genetics of Dallas","75235",4.4,58,["UnitedHealthcare","Blue Cross Blue Shield"]),
+  // West coast
+  D("Dr. Naomi Katz","NF Clinic","Sunset Boulevard NF Program","90048",4.7,169,["Aetna","Cigna","Kaiser Permanente"]),
+  D("Dr. Deshawn Miller","Neurologist","Westwood Youth Neurology","90095",4.6,104,["UnitedHealthcare","Kaiser Permanente","Medicaid"]),
+  D("Dr. Elena Vasquez","Geneticist","Golden Gate Genetics","94143",4.8,132,["Blue Cross Blue Shield","Kaiser Permanente","Medicaid"]),
+  D("Dr. Peter Nakamura","NF Clinic","Bayview NF & Neurogenetics Center","94143",4.9,224,["Aetna","Blue Cross Blue Shield","Cigna","Kaiser Permanente"]),
+  D("Dr. Chloe Bergstrom","Neuro-Oncologist","Peninsula Tumor Center","94304",4.7,146,["Kaiser Permanente","UnitedHealthcare"]),
+  D("Dr. Isaiah Ford","NF Clinic","Rainier Children's NF Clinic","98105",4.8,178,["Blue Cross Blue Shield","Kaiser Permanente","Medicaid","Aetna"])
+];
+
+/* ---------------- Helpers ---------------- */
+const $ = s => document.querySelector(s);
+function haversine(a,b,c,d){
+  const R=3958.8, toR=x=>x*Math.PI/180;
+  const dLat=toR(c-a), dLng=toR(d-b);
+  const h=Math.sin(dLat/2)**2 + Math.cos(toR(a))*Math.cos(toR(c))*Math.sin(dLng/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h));
+}
+function resolveZip(z){
+  if(ZIPS[z]) return z;
+  const p = PREFIX[z.slice(0,3)];
+  return p || null;
+}
+function mins(m){
+  if(m>=60){const h=Math.floor(m/60);return h+"h "+Math.round(m%60)+"m"}
+  return Math.round(m)+" min";
+}
+function travelTimes(mi){
+  return {
+    car: mins(mi*2.1+4),
+    transit: mi<=30 ? mins(mi*3.6+8) : null,
+    walk: mi<=3 ? mins(mi*20) : null
+  };
+}
+function initials(n){return n.replace("Dr. ","").split(" ").map(w=>w[0]).slice(0,2).join("")}
+function stars(r){
+  const full="★".repeat(Math.round(r)), empty="☆".repeat(5-Math.round(r));
+  return full+empty;
+}
+
+/* ---------------- State ---------------- */
+let state = {zip:null, radius:25, plan:"", inNetOnly:false, specs:new Set(), results:[]};
+
+/* ---------------- Search ---------------- */
+function runSearch(){
+  const raw = $("#zip").value.trim();
+  if(!/^\d{5}$/.test(raw)){
+    showState("🔢","That doesn't look like a zip code","Enter a 5-digit US zip code, like 10032.");
+    return;
+  }
+  const resolved = resolveZip(raw);
+  if(!resolved){
+    showState("🗺️","No demo data for that area yet","This demo covers major metros. Try one of the demo city buttons above — like 10032 (NYC) or 02115 (Boston).");
+    return;
+  }
+  state.zip = resolved;
+  state.radius = +$("#radius").value;
+  state.plan = $("#plan").value;
+  const [lat,lng,city] = ZIPS[resolved];
+
+  state.results = DOCTORS.map(d=>({...d, dist: haversine(lat,lng,d.lat,d.lng)}))
+    .filter(d=>d.dist <= state.radius)
+    .sort((a,b)=>a.dist-b.dist);
+
+  buildSpecChips();
+  render(city, raw);
+}
+
+function buildSpecChips(){
+  const specsHere = [...new Set(state.results.map(d=>d.spec))];
+  state.specs = new Set(); // reset on new search
+  $("#specChips").innerHTML = specsHere.map(s=>
+    `<button class="chip spec" data-spec="${s}" aria-pressed="false">${s}</button>`).join("");
+  document.querySelectorAll(".chip.spec").forEach(ch=>{
+    ch.addEventListener("click",()=>{
+      const s=ch.dataset.spec;
+      const on = ch.getAttribute("aria-pressed")==="true";
+      ch.setAttribute("aria-pressed", String(!on));
+      if(on) state.specs.delete(s); else state.specs.add(s);
+      render();
+    });
+  });
+  $("#netChip").setAttribute("aria-pressed","false");
+  state.inNetOnly=false;
+}
+
+function showState(icon,title,msg){
+  $("#filters").hidden = true;
+  $("#resultsHead").hidden = true;
+  $("#results").innerHTML = "";
+  const st=$("#introState");
+  st.hidden=false;
+  st.innerHTML = `<div class="big">${icon}</div><h3>${title}</h3><p>${msg}</p>`;
+  st.scrollIntoView({behavior:"smooth",block:"center"});
+}
+
+let lastCity="", lastRaw="";
+function render(city, raw){
+  if(city){lastCity=city; lastRaw=raw;}
+  let list = state.results;
+  if(state.specs.size) list = list.filter(d=>state.specs.has(d.spec));
+  if(state.inNetOnly && state.plan) list = list.filter(d=>d.plans.includes(state.plan));
+
+  $("#introState").hidden = true;
+  $("#filters").hidden = state.results.length===0;
+  $("#resultsHead").hidden = false;
+  $("#resultsTitle").textContent = `Near ${lastCity}`;
+  $("#resultsCount").textContent = list.length
+    ? `${list.length} specialist${list.length>1?"s":""} within ${state.radius} miles of ${lastRaw}`
+    : "";
+
+  if(state.results.length===0){
+    showState("🔭",`Nothing within ${state.radius} miles`,"Try widening your search radius to 50 or 100 miles — NF specialty centers can be spread out.");
+    return;
+  }
+  if(list.length===0){
+    $("#results").innerHTML = `<div class="state" style="grid-column:1/-1"><div class="big">🪄</div><h3>No matches with these filters</h3><p>Try turning off a filter — for example, allow out-of-network doctors or add another specialty back in.</p></div>`;
+    return;
+  }
+
+  $("#results").innerHTML = list.map((d,i)=>{
+    const sp = SPECS[d.spec];
+    const t = travelTimes(d.dist);
+    let badge;
+    if(!state.plan) badge = `<span class="badge unknown" title="Pick your insurance plan to check coverage">Pick a plan</span>`;
+    else if(d.plans.includes(state.plan)) badge = `<span class="badge in">✓ In-Network</span>`;
+    else badge = `<span class="badge out">Out-of-Network</span>`;
+    return `
+    <article class="doc-card" style="animation-delay:${Math.min(i*40,300)}ms">
+      <div class="doc-top">
+        <div class="avatar" style="background:${sp.bg}">${initials(d.name)}</div>
+        <div>
+          <div class="doc-name">${d.name}</div>
+          <div class="doc-clinic">${d.clinic} · ${d.city}</div>
+          <span class="spec-tag" style="background:${sp.tint};color:${sp.txt}">${d.spec}</span>
+        </div>
+        ${badge}
+      </div>
+      <div class="stars" aria-label="Rated ${d.rating} out of 5 from ${d.reviews} reviews">
+        <span class="s" aria-hidden="true">${stars(d.rating)}</span>
+        <span class="num">${d.rating}</span><span class="rev">(${d.reviews} reviews)</span>
+      </div>
+      <div class="travel">
+        <span class="dist">${d.dist.toFixed(1)} mi</span>
+        <span class="mode">🚗 ${t.car}</span>
+        <span class="mode">🚌 ${t.transit ? t.transit : '<span class="na">—</span>'}</span>
+        <span class="mode">🚶 ${t.walk ? t.walk : '<span class="na">—</span>'}</span>
+      </div>
+    </article>`;
+  }).join("");
+}
+
+/* ---------------- Events ---------------- */
+$("#go").addEventListener("click", runSearch);
+$("#zip").addEventListener("keydown", e=>{if(e.key==="Enter") runSearch()});
+$("#radius").addEventListener("change", ()=>{ if(state.zip){$("#radius").blur(); runSearch();} });
+$("#plan").addEventListener("change", ()=>{ if(state.zip) render(); });
+$("#netChip").addEventListener("click", ()=>{
+  if(!state.plan){
+    $("#plan").focus();
+    return;
+  }
+  state.inNetOnly = !state.inNetOnly;
+  $("#netChip").setAttribute("aria-pressed", String(state.inNetOnly));
+  render();
+});
+document.querySelectorAll(".try-zips button").forEach(b=>{
+  b.addEventListener("click", ()=>{ $("#zip").value=b.dataset.zip; runSearch(); });
+});
+</script>
+</body>
+</html>
